@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Lanterns — a spot-the-difference voyage</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --ink:#f6ead0; --dim:#c9b8d9; --gold:#ffd76a; --panel:#241a3d; --line:#4a3a6e; }
+  html,body { min-height:100%; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif; color: var(--ink);
+    background: radial-gradient(1100px 520px at 50% -8%, #4a2c6e 0%, #241a3d 52%, #150f26 100%);
+    display:flex; align-items:center; justify-content:center; padding:6px;
+  }
+  #stage { width:min(1264px, 99vw); }
+  header { display:flex; align-items:center; gap:12px; padding:2px 4px 7px; }
+  .logo { display:flex; align-items:center; gap:9px; min-width:0; }
+  .lamp { width:30px; height:30px; flex:0 0 auto; filter:drop-shadow(0 0 7px rgba(255,190,90,.75)); }
+  h1 { font-size:25px; letter-spacing:.4px; white-space:nowrap; }
+  h1 .twin { color:var(--gold); }
+  .scene { min-width:0; }
+  .scene b { display:block; font-size:16.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .scene span { display:block; font-size:12px; color:var(--dim); font-style:italic; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .spacer { flex:1; }
+  .pill { background:rgba(20,14,38,.72); border:1.5px solid var(--line); border-radius:999px; padding:5px 13px; font-size:14px; white-space:nowrap; text-align:center; }
+  .pill b { color:var(--gold); font-size:17px; }
+  #remainPill { border-color:#c98a2e; background:linear-gradient(180deg,#5e3a14,#3d2610); box-shadow:0 0 14px rgba(255,180,80,.28); }
+  #remainPill b { font-size:21px; }
+  .dots { display:flex; gap:5px; align-items:center; }
+  .dot { width:13px; height:13px; border-radius:50%; border:2px solid #8a74b8; background:transparent; }
+  .dot.on { background:var(--gold); border-color:var(--gold); box-shadow:0 0 8px rgba(255,215,106,.8); }
+  button { font-family:inherit; cursor:pointer; color:var(--ink); background:linear-gradient(180deg,#4a3572,#342458);
+    border:1.5px solid #6e549e; border-radius:10px; padding:6px 12px; font-size:13.5px; transition:transform .08s, filter .12s; }
+  button:hover { filter:brightness(1.22); } button:active { transform:translateY(1px); }
+  button:disabled { opacity:.42; cursor:default; }
+  button.primary { background:linear-gradient(180deg,#e8a13c,#c47f28); border-color:#ffd76a; color:#2c1c08; font-weight:bold; }
+  #boards { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .board { position:relative; border-radius:14px; overflow:hidden; border:2.5px solid #6e549e;
+    box-shadow:0 10px 30px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,235,200,.12); background:#1c1430; }
+  .board canvas.scene { display:block; width:100%; height:auto; }
+  .board canvas.overlay { position:absolute; inset:0; width:100%; height:100%; cursor:crosshair; touch-action:manipulation; }
+  .tag { position:absolute; top:8px; left:8px; z-index:3; background:rgba(18,12,34,.78); border:1px solid rgba(255,215,106,.55);
+    color:var(--gold); border-radius:999px; padding:2.5px 11px; font-size:12.5px; letter-spacing:1.6px; pointer-events:none; }
+  #lens { position:absolute; z-index:4; width:170px; height:170px; border-radius:50%; border:3px solid var(--gold);
+    box-shadow:0 8px 26px rgba(0,0,0,.6), inset 0 0 0 2px rgba(0,0,0,.35); pointer-events:none; display:none; overflow:hidden; background:#000; }
+  #lens canvas { width:100%; height:100%; }
+  footer { display:flex; align-items:center; gap:12px; padding:7px 4px 1px; font-size:13px; color:var(--dim); }
+  #hearts { font-size:16px; letter-spacing:2px; color:#ff8fb3; white-space:nowrap; }
+  #hearts .lost { color:#4a3a5e; }
+  #msg { flex:1; text-align:center; font-style:italic; font-size:14.5px; color:var(--ink); min-height:19px; }
+  #msg b { color:var(--gold); font-style:normal; }
+  .levels { display:flex; gap:5px; }
+  .levels button { width:31px; height:29px; padding:0; border-radius:50%; font-size:13px; }
+  .levels button.cur { background:linear-gradient(180deg,#e8a13c,#c47f28); color:#2c1c08; border-color:#ffd76a; font-weight:bold; }
+  .levels button.done { border-color:#5ec8a0; color:#8fe3c0; }
+  #overlay { position:fixed; inset:0; z-index:10; display:none; align-items:center; justify-content:center;
+    background:rgba(14,9,28,.66); backdrop-filter:blur(2.5px); }
+  #overlay.show { display:flex; }
+  .card { width:min(560px,92vw); text-align:center; padding:26px 34px 24px; border-radius:20px;
+    background:linear-gradient(180deg,#342458,#241a3d); border:2px solid #8a6ac0; box-shadow:0 24px 60px rgba(0,0,0,.65); }
+  .card h2 { font-size:31px; color:var(--gold); margin-bottom:8px; }
+  .card p { font-size:15.5px; line-height:1.5; color:var(--ink); margin-bottom:12px; }
+  .card .small { font-size:13px; color:var(--dim); }
+  .card .row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+  .card button { font-size:15.5px; padding:9px 20px; }
+  .foundList { text-align:left; margin:8px auto 2px; max-width:420px; font-size:14.5px; line-height:1.65; color:var(--dim); }
+  .foundList b { color:var(--gold); }
+  kbd { background:#150f26; border:1px solid #6e549e; border-bottom-width:2.5px; border-radius:5px; padding:0 5px; font-family:inherit; font-size:12px; }
+  @media (max-width:900px){ h1{font-size:19px} .scene{display:none} .pill{padding:4px 9px;font-size:12.5px} }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header>
+    <div class="logo">
+      <svg class="lamp" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="13" cy="20" rx="9" ry="11" fill="#e64545"/><ellipse cx="27" cy="20" rx="9" ry="11" fill="#9a5fe0"/><rect x="9" y="6" width="8" height="4" rx="1.5" fill="#5b3418"/><rect x="23" y="6" width="8" height="4" rx="1.5" fill="#5b3418"/><path d="M13 33v4M27 33v4" stroke="#ffd76a" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <h1>Twin <span class="twin">Lanterns</span></h1>
+    </div>
+    <div class="scene"><b id="sceneTitle"></b><span id="sceneSub"></span></div>
+    <div class="spacer"></div>
+    <div class="dots" id="dots" title="Differences found"></div>
+    <div class="pill" id="remainPill"><b id="remain">7</b> LEFT TO FIND</div>
+    <div class="pill">SCORE <b id="score">0</b></div>
+    <div class="pill">TIME <b id="time">0:00</b></div>
+    <button id="hintBtn" title="Hint (H)">Hint <b id="hints">3</b></button>
+    <button id="lensBtn" title="Magnifier lens (M)">Lens</button>
+    <button id="pauseBtn" title="Pause (P)">Pause</button>
+    <button id="soundBtn" title="Sound on/off">Sound</button>
+  </header>
+
+  <div id="boards">
+    <div class="board" id="boardL"><span class="tag">ORIGINAL</span><canvas class="scene" id="sceneL" width="1200" height="720"></canvas><canvas class="overlay" id="overL" width="1200" height="720"></canvas></div>
+    <div class="board" id="boardR"><span class="tag">TWIN</span><canvas class="scene" id="sceneR" width="1200" height="720"></canvas><canvas class="overlay" id="overR" width="1200" height="720"></canvas></div>
+  </div>
+  <div id="lens"><canvas id="lensCanvas" width="340" height="340"></canvas></div>
+
+  <footer>
+    <div id="hearts" title="Mistakes left"></div>
+    <div id="msg"></div>
+    <div class="levels" id="levels"></div>
+  </footer>
+</div>
+
+<div id="overlay"><div class="card" id="card"></div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
